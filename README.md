@@ -28,6 +28,12 @@ API is subject to change.
 
 - Minimal dependencies (only `<cstddef>` for `size_t` and `uintptr_t`).
 
+## Goals
+
+- Small code size.
+
+- Simple to use.
+
 ## Format Specifiers
 
 The currently supported format specifiers are:
