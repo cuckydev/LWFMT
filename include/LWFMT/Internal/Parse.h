@@ -50,7 +50,8 @@ inline constexpr void Parse(detail::OutStream &outStream, detail::InStream &inSt
 			}
 
 			// Format specifier found
-			FormatArg(outStream, inStream, arg);
+			if (!FormatArg(outStream, inStream, arg))
+				return;
 			Parse(outStream, inStream, args...);
 			return;
 		}

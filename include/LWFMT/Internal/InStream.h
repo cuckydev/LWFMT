@@ -12,6 +12,17 @@ struct InStream
 	{
 	}
 
+	constexpr InStream(const InStream &other)
+		: m_buf(other.m_buf), m_pos(other.m_pos)
+	{
+	}
+	InStream &operator=(const InStream &other)
+	{
+		m_buf = other.m_buf;
+		m_pos = other.m_pos;
+		return *this;
+	}
+
 	constexpr bool TryPop(char &ch)
 	{
 		if (m_buf[m_pos] == '\0') return false;

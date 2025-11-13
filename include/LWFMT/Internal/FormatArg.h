@@ -6,7 +6,7 @@
 #include "LWFMT/Internal/OutStream.h"
 #include "LWFMT/Internal/FormatArg.h"
 
-// Formatters that don't specialize the FormatArg function must be before the default template so it can call them
+// Formatters that don't specialize the FormatArg_Inner function must be before the default template so it can call them
 #include "LWFMT/Internal/FormatInt.h"
 #include "LWFMT/Internal/FormatPointer.h"
 
@@ -14,16 +14,15 @@ namespace LWFMT::detail
 {
 
 template <typename T>
-inline constexpr void FormatArg(detail::OutStream &outStream, detail::InStream &inStream, const T &arg)
+inline constexpr bool FormatArg_Inner(detail::OutStream &outStream, detail::InStream &inStream, const T &arg)
 {
 	if constexpr (std::is_integral_v<T>)
 	{
-		FormatInt(outStream, inStream, arg);
+		return FormatInt(outStream, inStream, arg);
 	}
 	else if constexpr (std::is_pointer_v<T>)
 	{
-		inStream.Skip(); // Skip 'p'
-		FormatInt_Radix<uintptr_t, 16>(outStream, reinterpret_cast<uintptr_t>(arg));
+		return FormatPointer(outStream, inStream, arg);
 	}
 #ifdef LWFMT_HAS_FLOAT
 	else if constexpr (std::is_floating_point_v<T>)
@@ -39,7 +38,17 @@ inline constexpr void FormatArg(detail::OutStream &outStream, detail::InStream &
 	}
 }
 
+template <typename T>
+inline constexpr bool FormatArg(detail::OutStream &outStream, detail::InStream &inStream, const T &arg)
+{
+	detail::InStream inStreamCopy = inStream;
+	if (!FormatArg_Inner(outStream, inStreamCopy, arg))
+		return false;
+	inStream = inStreamCopy;
+	return true;
 }
 
-// Formatters that specialize the FormatArg function must be after the default template
+}
+
+// Formatters that specialize the FormatArg_Inner function must be after the default template
 #include "LWFMT/Internal/FormatString.h"

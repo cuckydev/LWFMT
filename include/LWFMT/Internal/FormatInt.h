@@ -28,7 +28,7 @@ constexpr size_t GetNeededDigits()
 	// Value must be unsigned so it can fit the minimum signed value
 	using U = std::make_unsigned_t<T>;
 	constexpr U maxValue = std::is_signed_v<T>
-		? -static_cast<U>(std::numeric_limits<T>::min())
+		? static_cast<U>(std::numeric_limits<T>::max()) + 1
 		: std::numeric_limits<T>::max();
 
 	size_t digits = 0;
@@ -38,7 +38,7 @@ constexpr size_t GetNeededDigits()
 }
 
 template <typename T, size_t Radix>
-inline constexpr void FormatInt_Radix(detail::OutStream &outStream, const T &arg)
+inline constexpr void WriteInt_Radix(detail::OutStream &outStream, const T &arg)
 {
 	CheckRadix<Radix>();
 
@@ -53,7 +53,7 @@ inline constexpr void FormatInt_Radix(detail::OutStream &outStream, const T &arg
 		if (arg < 0)
 		{
 			negative = true;
-			value = -static_cast<U>(arg);
+			value = static_cast<U>(-arg);
 		}
 		else
 		{
@@ -78,48 +78,52 @@ inline constexpr void FormatInt_Radix(detail::OutStream &outStream, const T &arg
 	} while (value);
 
 	if (negative)
+	{
 		if (!outStream.TryWrite('-'))
 			return;
+	}
 
 	// Copy into output buffer if space allows
 	while (p != e)
-		if (!outStream.TryWrite(*p++)) return;
+	{
+		if (!outStream.TryWrite(*p++))
+			return;
+	}
 }
 
 template <typename T>
-inline constexpr void FormatInt(detail::OutStream &outStream, detail::InStream &inStream, const T &arg)
+inline constexpr bool FormatInt(detail::OutStream &outStream, detail::InStream &inStream, const T &arg)
 {
+	detail::InStream inStreamCopy = inStream;
+
 	char ch1;
-	if (!inStream.TryPeek(ch1))
-		return;
+	if (!inStreamCopy.TryPop(ch1))
+		return false;
 	
 	switch (ch1)
 	{
 	case 'd':
-		inStream.Skip();
-		FormatInt_Radix<T, 10>(outStream, arg);
+		WriteInt_Radix<T, 10>(outStream, arg);
 		break;
 	case 'o':
-		inStream.Skip();
-		FormatInt_Radix<T, 8>(outStream, arg);
+		WriteInt_Radix<T, 8>(outStream, arg);
 		break;
 	case 'x':
-		inStream.Skip();
-		FormatInt_Radix<T, 16>(outStream, arg);
+		WriteInt_Radix<T, 16>(outStream, arg);
 		break;
 	case 'b':
-		inStream.Skip();
-		FormatInt_Radix<T, 2>(outStream, arg);
+		WriteInt_Radix<T, 2>(outStream, arg);
 		break;
 	case 'c':
-		inStream.Skip();
-		// TODO: This seems rough
 		if (!outStream.TryWrite(static_cast<char>(arg)))
-			return;
+			return false;
 		break;
 	default:
-		return;
+		return false;
 	}
+
+	inStream = inStreamCopy;
+	return true;
 }
 
 }

@@ -8,19 +8,23 @@
 namespace LWFMT::detail
 {
 
-inline constexpr void WritePointer(detail::OutStream &outStream, void *arg)
+inline constexpr void WritePointer(detail::OutStream &outStream, const void *arg)
 {
-	FormatInt_Radix<uintptr_t, 16>(outStream, reinterpret_cast<uintptr_t>(arg));
+	WriteInt_Radix<uintptr_t, 16>(outStream, reinterpret_cast<uintptr_t>(arg));
 }
 
-inline constexpr void FormatPointer(detail::OutStream &outStream, detail::InStream &inStream, void *arg)
+inline constexpr bool FormatPointer(detail::OutStream &outStream, detail::InStream &inStream, const void *arg)
 {
+	detail::InStream inStreamCopy = inStream;
+
 	char ch1;
-	if (!inStream.TryPeek(ch1) || ch1 != 'p')
-		return;
-	inStream.Skip();
+	if (!inStreamCopy.TryPop(ch1) || ch1 != 'p')
+		return false;
 
 	WritePointer(outStream, arg);
+	
+	inStream = inStreamCopy;
+	return true;
 }
 
 }
